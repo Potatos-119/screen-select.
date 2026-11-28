@@ -175,6 +175,7 @@ app.whenReady().then(async () => {
     await check('Translate works without a key', async () => {
       await click('translate');
       await statusIs('Translated with Google');
+      await waitForPanel((root) => root.querySelector('.choices').textContent.includes('Try AI'));
       assert.match(await inPanel((root) => root.querySelector('.translation').textContent), /ترجمة/);
     });
 

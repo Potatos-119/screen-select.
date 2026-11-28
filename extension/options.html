@@ -136,6 +136,12 @@
       </small>
     </fieldset>
     <fieldset>
+      <legend>Translate uses</legend>
+      <label><input type="radio" name="translateEngine" value="ai" /> AI (understands context, names and tone)</label>
+      <label><input type="radio" name="translateEngine" value="google" /> Google Translate (quick and literal)</label>
+      <small>If one can't translate something, the other one tries. After a translation, the panel lets you try the other one.</small>
+    </fieldset>
+    <fieldset>
       <legend>Your NVIDIA API key</legend>
       <div class="key-state" id="nvidia-key-state" role="status"><span></span><button class="quiet" type="button">Remove</button></div>
       <input id="nvidia-key" type="password" autocomplete="off" spellcheck="false" aria-label="NVIDIA API key" />

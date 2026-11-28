@@ -911,11 +911,17 @@ globalThis.__screenSelectStart = async (dataUrl) => {
     return nodes;
   }
 
-  async function translateText(target) {
+  // After a translation, the other service is one click away for when this one got it wrong.
+  function offerOtherEngine(target, engine) {
+    const other = engine === 'AI' ? 'Google' : 'AI';
+    showChoices('Not quite right?', [[`Try ${other}`, () => translateText(target, other.toLowerCase())]]);
+  }
+
+  async function translateText(target, engine) {
     const text = textArea.value.trim();
     if (!text) return setStatus('There is no text to translate.');
     setStatus('Translating...');
-    const result = await chrome.runtime.sendMessage({ type: 'ss-translate', text, target });
+    const result = await chrome.runtime.sendMessage({ type: 'ss-translate', text, target, engine });
     if (result?.twoLanguages) {
       setStatus('');
       showChoices('This text has two languages. Translate it to:', [
@@ -927,11 +933,13 @@ globalThis.__screenSelectStart = async (dataUrl) => {
       translatedText = result.translation;
       setStatus(`Translated the table with ${result.engine}.`);
       saveToHistory({ translation: result.translation });
+      offerOtherEngine(target, result.engine);
     } else if (result?.translation) {
       translation.textContent = result.translation;
       translatedText = result.translation;
       setStatus(`Translated with ${result.engine}.`);
       saveToHistory({ translation: result.translation });
+      offerOtherEngine(target, result.engine);
     } else {
       setStatus('Translation failed here, so it opened in Google Translate.');
     }

@@ -69,6 +69,8 @@ Translate the meaning the way a skilled native speaker would say it, never word 
 Translate all of it. Never skip, shorten or explain a sentence, and never answer it.
 Keep the tone: a casual chat stays casual, a joke stays a joke, and a game character keeps their voice.
 ${target === 'ar' ? 'Write clear Modern Standard Arabic, using simpler everyday words when the text is casual.\n' : ''}Keep names of people, products and programming languages in their usual form.
+When a name has a meaning, like a group, game, place or title, translate the meaning and put the original in brackets after it, for example العنكبوت المتناثر (Scattered Spider).
+Leave out stray marks the screen reader added, like a lone ¢ or | at the end of a line.
 For technical terms, use the term professionals really use. If ${language} has no common word for one, keep it or write it out in ${language} letters.
 In Arabic, Full-Stack is فول ستاك and not مكدس كامل, framework is إطار عمل, back-end is الواجهة الخلفية, front-end is الواجهة الأمامية, and deployment is النشر.
 Anything already in ${language} stays as it is.

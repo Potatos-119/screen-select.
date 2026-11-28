@@ -12,6 +12,16 @@ radios.forEach((radio) => {
   radio.addEventListener('change', () => chrome.storage.sync.set({ askTarget: radio.value }));
 });
 
+const engineRadios = document.querySelectorAll('input[name="translateEngine"]');
+chrome.storage.sync.get({ translateEngine: 'ai' }).then(({ translateEngine }) => {
+  engineRadios.forEach((radio) => {
+    radio.checked = radio.value === translateEngine;
+  });
+});
+engineRadios.forEach((radio) => {
+  radio.addEventListener('change', () => chrome.storage.sync.set({ translateEngine: radio.value }));
+});
+
 const modelRadios = document.querySelectorAll('input[name="briefModel"]');
 
 // Only the last four characters are shown, which is enough to tell keys apart.

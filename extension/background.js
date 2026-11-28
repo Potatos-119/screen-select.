@@ -103,30 +103,50 @@ async function translationSetup(text, chosenTarget) {
 }
 
 // Each cell is one line, and the answer is used only if every line comes back.
-async function translateTable(parts, chosenTarget) {
+async function translateTable(parts, chosenTarget, engines) {
   const segments = segmentsOf(parts);
   if (!segments.length) return null;
   const text = segments.join('\n');
   const { target, glossary, source } = await translationSetup(text, chosenTarget);
-  const fromAi = fillSegments(parts, await translateWithAi(text, target, glossary, { table: true }));
-  if (fromAi) return { table: fromAi, engine: 'AI' };
-  const fromGoogle = fillSegments(parts, await translateWithGoogle(text, target, source, glossary));
-  if (fromGoogle) return { table: fromGoogle, engine: 'Google' };
+  const tries = {
+    AI: () => translateWithAi(text, target, glossary, { table: true }),
+    Google: () => translateWithGoogle(text, target, source, glossary),
+  };
+  for (const name of engines) {
+    const table = fillSegments(parts, await tries[name]());
+    if (table) return { table, engine: name };
+  }
   return null;
 }
 
-async function translate(text, chosenTarget) {
+const lettersOf = (text) => (String(text ?? '').match(/[\p{L}\p{N}]/gu) ?? []).join('').toLowerCase();
+
+// The person picks AI or Google in Settings, or tries the other one from the panel.
+async function enginesFor(engine) {
+  const { translateEngine } = await chrome.storage.sync.get({ translateEngine: 'ai' });
+  return (engine ?? translateEngine) === 'google' ? ['Google', 'AI'] : ['AI', 'Google'];
+}
+
+async function translate(text, chosenTarget, engine) {
   if (!chosenTarget && hasTwoLanguages(text)) return { twoLanguages: true };
+  const engines = await enginesFor(engine);
   const parts = textToParts(text);
-  const table = parts && (await translateTable(parts, chosenTarget));
+  const table = parts && (await translateTable(parts, chosenTarget, engines));
   if (table) return { ...table, translation: partsToText(table.table) };
 
   const { target, glossary, source } = await translationSetup(text, chosenTarget);
-  const earlier = await earlierSelections(text);
-  const aiTranslation = await translateWithAi(text, target, glossary, { earlier });
-  if (aiTranslation) return { translation: aiTranslation, engine: 'AI' };
-  const googleTranslation = await translateWithGoogle(text, target, source, glossary);
-  if (googleTranslation) return { translation: googleTranslation, engine: 'Google' };
+  const tries = {
+    // An answer that is just the same text back means the AI didn't translate it.
+    AI: async () => {
+      const translation = await translateWithAi(text, target, glossary, { earlier: await earlierSelections(text) });
+      return translation && lettersOf(translation) !== lettersOf(text) ? translation : null;
+    },
+    Google: () => translateWithGoogle(text, target, source, glossary),
+  };
+  for (const name of engines) {
+    const translation = await tries[name]();
+    if (translation) return { translation, engine: name };
+  }
   await chrome.tabs.create({ url: fallbackUrl(text, target, source) });
   return { fallbackOpened: true };
 }
@@ -309,7 +329,7 @@ chrome.action.onClicked.addListener(activate);
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   const handlers = {
     'ss-recognize': () => recognize(message.dataUrl),
-    'ss-translate': () => translate(message.text, message.target),
+    'ss-translate': () => translate(message.text, message.target, message.engine),
     'ss-history': () => saveHistory(message.entry),
     'ss-open-history': () => chrome.tabs.create({ url: chrome.runtime.getURL('options.html#history') }),
     'ss-fonts': fonts,

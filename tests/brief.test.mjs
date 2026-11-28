@@ -305,3 +305,9 @@ test('with no saved choice, the reply is read the same way the request was sent'
   assert.equal(parseBriefResponse({ choices: [{ message: { content: 'Hi' } }] }), 'Hi');
   assert.match(describeBriefError(401), /NVIDIA/);
 });
+
+test('names with a meaning are translated, with the original in brackets', () => {
+  const body = JSON.parse(buildTranslationRequest({ apiKey: 'k', model: 'nvidia', text: 'Scattered Spider', target: 'ar' }).init.body);
+  assert.match(body.messages[0].content, /translate the meaning and put the original in brackets/);
+  assert.match(body.messages[0].content, /stray marks/);
+});
