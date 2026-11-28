@@ -64,7 +64,12 @@ test('websites and other tools are turned away', async () => {
 
 test('the desktop app is let in, even when extension IDs are set', async () => {
   const env = { EXTENSION_IDS: 'b'.repeat(32) };
-  assert.equal((await call({ messages: MESSAGES }, { origin: DESKTOP_ORIGIN, env })).status, 503);
+  const { response, sent } = await withNvidia(
+    () => Response.json({ choices: [{ message: { content: 'hi' } }] }),
+    () => call({ messages: MESSAGES }, { origin: DESKTOP_ORIGIN, env }),
+  );
+  assert.equal(response.status, 200);
+  assert.equal(sent.length, 1, 'it reaches NVIDIA without going to the real server in tests');
 });
 
 test('a list of extension IDs limits it to those', async () => {

@@ -30,7 +30,8 @@ systemPreferences.getMediaAccessStatus = () => 'granted';
 let pressShortcut;
 const shortcuts = [];
 // These keys act as if another app already has them.
-const TAKEN = 'Ctrl+Shift+T';
+// A Mac saves Control in full, so the taken keys are named the way this computer names them.
+const TAKEN = process.platform === 'darwin' ? 'Control+Shift+T' : 'Ctrl+Shift+T';
 globalShortcut.register = (keys, callback) => {
   if (keys === TAKEN) return false;
   shortcuts.push(keys);
@@ -254,10 +255,14 @@ app.whenReady().then(async () => {
     });
 
     await check('the shortcut can be changed in Settings, and keys in use are refused', async () => {
+      // A Mac names the keys differently: Option for Alt, and Control is saved in full.
+      const isMac = process.platform === 'darwin';
+      const defaultLabel = isMac ? 'Option+Shift+D' : 'Alt+Shift+D';
+      const chosen = isMac ? 'Control+Shift+Q' : 'Ctrl+Shift+Q';
       await page.evaluate(() => chrome.runtime.sendMessage({ type: 'ss-settings' }));
       const settings = await findPage('options.html');
       await settings.waitForSelector('#shortcut');
-      assert.equal(await settings.$eval('#shortcut', (box) => box.value), 'Alt+Shift+D');
+      assert.equal(await settings.$eval('#shortcut', (box) => box.value), defaultLabel);
 
       await settings.click('#shortcut');
       await settings.keyboard.down('Control');
@@ -277,11 +282,11 @@ app.whenReady().then(async () => {
       assert.equal(await settings.$eval('#shortcut', (box) => box.value), 'Ctrl+Shift+Q');
       await settings.click('#save-shortcut');
       await settings.waitForFunction(() => document.getElementById('shortcut-status').textContent === 'Saved.');
-      assert.equal(shortcuts.at(-1), 'Ctrl+Shift+Q');
-      assert.match(readFileSync(join(userData, 'settings.json'), 'utf8'), /"shortcut":"Ctrl\+Shift\+Q"/);
+      assert.equal(shortcuts.at(-1), chosen);
+      assert.match(readFileSync(join(userData, 'settings.json'), 'utf8'), new RegExp(`"shortcut":"${chosen.replaceAll('+', '\\+')}"`));
 
       await settings.click('#reset-shortcut');
-      await settings.waitForFunction(() => document.getElementById('shortcut').value === 'Alt+Shift+D');
+      await settings.waitForFunction((label) => document.getElementById('shortcut').value === label, {}, defaultLabel);
       assert.equal(shortcuts.at(-1), 'Alt+Shift+D');
       BrowserWindow.getAllWindows()
         .find((item) => item.webContents.getURL().includes('options.html'))

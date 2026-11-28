@@ -90,15 +90,9 @@ Extension options is also where you switch Ask between Claude and ChatGPT.
 
 There's also an early desktop version that works outside the browser, in any app. It does the same things as the extension, and it reads text with Apple Vision, which handles Arabic better. Tesseract takes over if Vision can't read something.
 
-It isn't signed by Apple, so right now you build it yourself on your own Mac. You'll need Node and Xcode's command line tools.
+Download `Screen-Select-<version>-mac.dmg` from the [Releases](../../releases) page, open it and drag **Screen Select** into Applications. There's also a `.zip` with the same app. It's for Macs with Apple chips (M1 and newer).
 
-```bash
-cd desktop
-npm install
-npm run dist
-```
-
-Then move `desktop/dist/mac-arm64/Screen Select.app` to Applications and open it.
+It isn't signed by Apple, so the first time you open it your Mac says it can't check it for harmful software. Click **Done**, then open **System Settings**, go to **Privacy & Security**, scroll down and click **Open Anyway** next to Screen Select. It only asks once.
 
 1. It lives in the menu bar at the top of the screen, not the Dock.
 2. Allow Screen Recording when it asks, then restart it.
@@ -107,9 +101,21 @@ Then move `desktop/dist/mac-arm64/Screen Select.app` to Applications and open it
 
 To use other keys, open **Settings**, click the **Shortcut** box and press the keys you want, then click **Save shortcut**. To have it ready every time you sign in, turn on **Open at login** in Settings.
 
+It checks the Releases page when it starts and every six hours. When a new version is out, you get a notification and the menu bar menu shows **Download it**. A Mac app has to be signed by Apple to replace itself, so you download the new `.dmg` and drag it into Applications again.
+
 The first time it opens, Vision can take about 40 seconds to load in the background. Tesseract reads for you until it's ready. If you rebuild the app, your Mac may ask for Screen Recording again.
 
 Keys are encrypted in your Mac's Keychain, and your settings and history stay on this computer. The box works on the screen your mouse is on.
+
+To build it yourself, you'll need Node and Xcode's command line tools:
+
+```bash
+cd desktop
+npm install
+npm run dist:mac
+```
+
+The `.dmg`, the `.zip` and `mac-arm64/Screen Select.app` come out in `desktop/dist`.
 
 ## Desktop app for Windows
 

@@ -10,9 +10,10 @@
   "scripts": {
     "prepare-app": "node prepare.mjs",
     "start": "npm run prepare-app && electron .",
-    "dist": "npm run prepare-app && electron-builder --mac dir",
+    "dist": "npm run prepare-app && electron-builder --mac --publish never",
     "dist:win": "npm run prepare-app && electron-builder --win --publish never",
-    "test": "npm run prepare-app && electron ../tests/desktop/entry.mjs"
+    "test": "npm run prepare-app && electron ../tests/desktop/entry.mjs",
+    "dist:mac": "npm run prepare-app && electron-builder --mac --publish never"
   },
   "devDependencies": {
     "electron": "45.2.1",
@@ -30,7 +31,20 @@
       "extension/**"
     ],
     "mac": {
-      "target": "dir",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
       "category": "public.app-category.productivity",
       "icon": "bin/icon.png",
       "identity": "-",
@@ -38,7 +52,8 @@
         "LSUIElement": true,
         "NSScreenCaptureUsageDescription": "Screen Select reads the part of the screen you select."
       },
-      "hardenedRuntime": false
+      "hardenedRuntime": false,
+      "artifactName": "Screen-Select-${version}-mac.${ext}"
     },
     "win": {
       "target": [
@@ -78,7 +93,10 @@
         "owner": "Potatos-119",
         "repo": "screen-select."
       }
-    ]
+    ],
+    "dmg": {
+      "title": "Screen Select ${version}"
+    }
   },
   "dependencies": {
     "electron-updater": "6.8.11"

@@ -1,6 +1,7 @@
 import {
   BrowserWindow,
   Menu,
+  Notification,
   Tray,
   app,
   desktopCapturer,
@@ -282,8 +283,9 @@ function updateItems() {
   if (update?.ready) {
     return [{ label: `Restart to update to ${update.version}`, click: () => updates.installNow() }, { type: 'separator' }];
   }
-  if (update?.portable) {
-    return [{ label: `Version ${update.version} is out: download it`, click: () => shell.openExternal(RELEASES_URL) }, { type: 'separator' }];
+  if (update?.download) {
+    const open = () => shell.openExternal(update.url ?? RELEASES_URL);
+    return [{ label: `Version ${update.version} is out: download it`, click: open }, { type: 'separator' }];
   }
   return [];
 }
@@ -291,8 +293,16 @@ function updateItems() {
 function announceUpdate(found) {
   update = found;
   updateTray();
+  const title = `Screen Select ${found.version}`;
+  // Tray balloons only exist on Windows, so the Mac gets a normal notification.
+  if (IS_MAC) {
+    const note = new Notification({ title, body: 'A new version is out. Click here or choose Download it in the menu bar.' });
+    note.on('click', () => shell.openExternal(found.url ?? RELEASES_URL));
+    note.show();
+    return;
+  }
   tray.displayBalloon({
-    title: `Screen Select ${found.version}`,
+    title,
     content: found.ready
       ? 'The new version is ready. It installs when you quit, or choose Restart to update in the tray.'
       : 'A new version is out. Choose Download it in the tray.',

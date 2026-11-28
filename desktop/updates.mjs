@@ -1,10 +1,11 @@
 // Keeps the installed Windows app up to date from the project's GitHub Releases.
 // It downloads a new version quietly and installs it when the app closes, or straight away from the tray.
-// The portable .exe can't replace itself, so it only says a new version is out.
-import { app } from 'electron';
+// The portable .exe and the Mac app can't replace themselves, so they only say a new version is out.
+import { app, net } from 'electron';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import updater from 'electron-updater';
+import { RELEASES_API, newestMacRelease } from './release-check.mjs';
 
 const { autoUpdater } = updater;
 export const RELEASES_URL = 'https://github.com/Potatos-119/screen-select./releases/latest';
@@ -19,10 +20,36 @@ function log(message) {
   }
 }
 
-// `onChange` gets { version, ready } for a downloaded update, or { version, portable } for the portable .exe.
+// A Mac app has to be signed by Apple to update itself, so the Mac only looks for a newer version.
+function startMacChecks(onChange) {
+  let told = '';
+  const check = async () => {
+    try {
+      const response = await net.fetch(RELEASES_API, {
+        headers: { accept: 'application/vnd.github+json', 'user-agent': 'Screen-Select-Desktop' },
+      });
+      if (!response.ok) throw new Error(`GitHub returned ${response.status}`);
+      const found = newestMacRelease(await response.json(), app.getVersion());
+      if (!found) return log(`up to date at ${app.getVersion()}`);
+      log(`found ${found.version}`);
+      if (found.version === told) return;
+      told = found.version;
+      onChange({ version: found.version, download: true, url: found.url });
+    } catch (error) {
+      log(`could not check: ${error?.message ?? error}`);
+    }
+  };
+  check();
+  setInterval(check, CHECK_EVERY_MS);
+  return { installNow() {} };
+}
+
+// `onChange` gets { version, ready } for a downloaded update, or { version, download, url } when people
+// have to download it themselves: the portable .exe and the Mac app.
 export function startUpdates(onChange) {
-  // A Mac app has to be signed by Apple to update itself, so the Mac skips this for now.
-  if (!app.isPackaged || process.platform !== 'win32') return null;
+  if (!app.isPackaged) return null;
+  if (process.platform === 'darwin') return startMacChecks(onChange);
+  if (process.platform !== 'win32') return null;
 
   const portable = Boolean(process.env.PORTABLE_EXECUTABLE_FILE);
   autoUpdater.autoDownload = !portable;
@@ -31,7 +58,7 @@ export function startUpdates(onChange) {
 
   autoUpdater.on('update-available', ({ version }) => {
     log(`found ${version}`);
-    if (portable) onChange({ version, portable: true });
+    if (portable) onChange({ version, download: true });
   });
   autoUpdater.on('update-not-available', ({ version }) => log(`up to date, latest is ${version}`));
   autoUpdater.on('update-downloaded', ({ version }) => {
