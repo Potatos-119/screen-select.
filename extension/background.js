@@ -16,6 +16,7 @@ import {
 } from './lib/brief.js';
 import { applyGlossary, matchGlossary, parseGlossary } from './lib/glossary.js';
 import { saveEntry } from './lib/history.js';
+import { recentContext, rememberEntry } from './lib/memory.js';
 import { aiSearchUrl } from './lib/search.js';
 import { fillSegments, partsToText, segmentsOf, textToParts } from './lib/table.js';
 import { createSseReader } from './lib/stream.js';
@@ -59,9 +60,10 @@ async function recognize(dataUrl) {
   return chrome.runtime.sendMessage({ target: 'offscreen', type: 'recognize', dataUrl });
 }
 
-async function translateWith(model, apiKey, text, target, glossary, table) {
+// `extra` says whether it's a table, and holds the earlier selections it follows on from.
+async function translateWith(model, apiKey, text, target, glossary, extra) {
   try {
-    const { url, init } = buildTranslationRequest({ apiKey, model, text, target, glossary, table });
+    const { url, init } = buildTranslationRequest({ apiKey, model, text, target, glossary, ...extra });
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(AI_TRANSLATE_TIMEOUT_MS) });
     if (!response.ok) return null;
     return parseBriefResponse(await response.json(), model);
@@ -71,14 +73,14 @@ async function translateWith(model, apiKey, text, target, glossary, table) {
 }
 
 // Your own keys come first, and the shared free AI is the last try before Google.
-async function translateWithAi(text, target, glossary, table) {
+async function translateWithAi(text, target, glossary, extra) {
   for (const model of FREE_MODELS) {
     const apiKey = await readKey(model);
-    const translation = apiKey && (await translateWith(model, apiKey, text, target, glossary, table));
+    const translation = apiKey && (await translateWith(model, apiKey, text, target, glossary, extra));
     if (translation) return translation;
   }
   if (!usesSharedAi('nvidia', '')) return null;
-  return translateWith('nvidia', '', text, target, glossary, table);
+  return translateWith('nvidia', '', text, target, glossary, extra);
 }
 
 async function translateWithGoogle(text, target, source, glossary) {
@@ -106,7 +108,7 @@ async function translateTable(parts, chosenTarget) {
   if (!segments.length) return null;
   const text = segments.join('\n');
   const { target, glossary, source } = await translationSetup(text, chosenTarget);
-  const fromAi = fillSegments(parts, await translateWithAi(text, target, glossary, true));
+  const fromAi = fillSegments(parts, await translateWithAi(text, target, glossary, { table: true }));
   if (fromAi) return { table: fromAi, engine: 'AI' };
   const fromGoogle = fillSegments(parts, await translateWithGoogle(text, target, source, glossary));
   if (fromGoogle) return { table: fromGoogle, engine: 'Google' };
@@ -120,7 +122,8 @@ async function translate(text, chosenTarget) {
   if (table) return { ...table, translation: partsToText(table.table) };
 
   const { target, glossary, source } = await translationSetup(text, chosenTarget);
-  const aiTranslation = await translateWithAi(text, target, glossary, false);
+  const earlier = await earlierSelections(text);
+  const aiTranslation = await translateWithAi(text, target, glossary, { earlier });
   if (aiTranslation) return { translation: aiTranslation, engine: 'AI' };
   const googleTranslation = await translateWithGoogle(text, target, source, glossary);
   if (googleTranslation) return { translation: googleTranslation, engine: 'Google' };
@@ -192,7 +195,7 @@ async function brief({ text, question, turns, imageDataUrl }, onText, stop) {
     return { noKey: true, provider: providerFor(briefModel), requestText: text ? briefRequestText(text, question) : '' };
   }
 
-  const request = { text, question, turns, imageDataUrl };
+  const request = { text, question, turns, imageDataUrl, earlier: await earlierSelections(text) };
   const shared = { request, onText, stop };
   const backup = backupFor(briefModel);
   const backupKey = backup && (await readKey(backup));
@@ -209,14 +212,27 @@ async function brief({ text, question, turns, imageDataUrl }, onText, stop) {
 let historyWrites = Promise.resolve();
 
 // Writes run one at a time so that two quick saves can't overwrite each other.
+// The short memory is kept even with History off, and it forgets everything after half an hour.
 function saveHistory(entry) {
   historyWrites = historyWrites.then(async () => {
-    const { keepHistory } = await chrome.storage.sync.get({ keepHistory: true });
-    if (!keepHistory) return;
-    const { history = [] } = await chrome.storage.local.get('history');
-    await chrome.storage.local.set({ history: saveEntry(history, entry) });
+    const { keepHistory, rememberConversation } = await chrome.storage.sync.get({
+      keepHistory: true,
+      rememberConversation: true,
+    });
+    const { history = [], memory = [] } = await chrome.storage.local.get(['history', 'memory']);
+    const changes = {};
+    if (keepHistory) changes.history = saveEntry(history, entry);
+    if (rememberConversation) changes.memory = rememberEntry(memory, entry);
+    if (Object.keys(changes).length) await chrome.storage.local.set(changes);
   });
   return historyWrites;
+}
+
+async function earlierSelections(text) {
+  const { rememberConversation } = await chrome.storage.sync.get({ rememberConversation: true });
+  if (!rememberConversation) return [];
+  const { memory = [] } = await chrome.storage.local.get('memory');
+  return recentContext(memory, text);
 }
 
 // The page's content security policy can block font URLs, so the overlay gets the bytes.

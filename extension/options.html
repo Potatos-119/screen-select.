@@ -52,6 +52,10 @@
         display: block; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--control);
         background: var(--field); color: var(--text); font: inherit;
       }
+      select {
+        padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--control);
+        background: var(--field); color: var(--text); font: inherit;
+      }
       button {
         margin-top: 10px; padding: 6px 12px; border: 0; border-radius: var(--control); background: var(--accent);
         color: var(--on-accent); font: 600 14px/1.3 system-ui, -apple-system, sans-serif; cursor: pointer;
@@ -110,6 +114,17 @@
       </div>
     </fieldset>
     <fieldset>
+      <legend>Text size</legend>
+      <select id="text-size" aria-label="Text size">
+        <option value="1">100%</option>
+        <option value="1.25">125%</option>
+        <option value="1.5">150%</option>
+        <option value="1.75">175%</option>
+        <option value="2">200%</option>
+      </select>
+      <small>Makes the text in the selection panel bigger. You can also press Ctrl and + or - while the panel is open.</small>
+    </fieldset>
+    <fieldset>
       <legend>Brief uses</legend>
       <label><input type="radio" name="briefModel" value="nvidia" /> NVIDIA Nemotron (free trial, fast)</label>
       <label><input type="radio" name="briefModel" value="gemini" /> Google Gemini (free, daily limit)</label>
@@ -161,6 +176,18 @@
       <button id="save-glossary">Save glossary</button>
       <small id="glossary-status" role="status"></small>
       <small>Write one word or phrase per line with = between the two languages. Translate always uses your words, in both directions.</small>
+    </fieldset>
+    <fieldset>
+      <legend>Conversation memory</legend>
+      <div class="history-tools">
+        <label><input type="checkbox" id="remember-conversation" /> Remember what I selected in the last 30 minutes</label>
+        <button class="quiet" id="forget-conversation" type="button">Forget now</button>
+      </div>
+      <small id="forget-status" role="status"></small>
+      <small>
+        Translate and Brief then follow a chat, game or story you read a piece at a time, so names and short replies make
+        sense. Your last few selections go to the AI with the new one. Press Forget now when you move to something else.
+      </small>
     </fieldset>
     <fieldset id="history">
       <legend>History</legend>

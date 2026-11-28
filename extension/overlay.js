@@ -1,8 +1,11 @@
 globalThis.__screenSelectStart = async (dataUrl) => {
   const { toImageRect, isUsableDrag, upscaleFactor, fitWithin, adjustRect } = globalThis.ScreenSelectCrop;
   const { LOOKS, PREVIEW_CSS, normalizeLook, cardMarkup } = globalThis.ScreenSelectLooks;
-  const saved = await chrome.storage.sync.get(['theme', 'lookChosen']);
+  const saved = await chrome.storage.sync.get(['theme', 'lookChosen', 'textSize']);
   let theme = normalizeLook(saved.theme);
+  // Big, sharp screens make the panel's text small, so it can be made bigger with Ctrl and + or -.
+  const TEXT_SIZES = [1, 1.25, 1.5, 1.75, 2];
+  let textSize = TEXT_SIZES.includes(saved.textSize) ? saved.textSize : 1;
   const BRIEF_IMAGE_MAX_EDGE = 1568;
   const BRIEF_IMAGE_QUALITY = 0.8;
   const ASK_PLACEHOLDER = 'Ask about this selection (optional)';
@@ -141,7 +144,7 @@ globalThis.__screenSelectStart = async (dataUrl) => {
     }
     .close:hover { background: #c42b1c; color: #ffffff; }
     .panel {
-      position: fixed; width: 640px; max-width: calc(100vw - 32px); max-height: calc(100vh - 16px);
+      position: fixed; width: calc(640px * var(--text-size, 1)); max-width: calc(100vw - 32px); max-height: calc(100vh - 16px);
       overflow: auto; padding: 0 14px 14px; display: grid; gap: 10px;
       border-radius: var(--radius); background: var(--surface); color: var(--text);
       box-shadow: var(--panel-shadow); font: 14px/1.5 var(--ui-font); animation: var(--panel-in);
@@ -149,6 +152,7 @@ globalThis.__screenSelectStart = async (dataUrl) => {
     }
     @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
     @keyframes settle { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .panel > * { zoom: var(--text-size, 1); }
     @keyframes pop { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: none; } }
     @keyframes eject {
       from { opacity: 0; transform: translateY(-22px) rotate(-2.5deg); }
@@ -363,6 +367,7 @@ globalThis.__screenSelectStart = async (dataUrl) => {
   host.id = 'screen-select-host';
   host.dataset.theme = theme;
   host.style.cssText = 'display: block !important; width: 100% !important; height: 100% !important;';
+  host.style.setProperty('--text-size', textSize);
 
   // A modal dialog is the only layer that stays above a fullscreen element.
   const dialog = document.createElement('dialog');
@@ -474,10 +479,25 @@ globalThis.__screenSelectStart = async (dataUrl) => {
   const blockKey = (event) => {
     event.stopPropagation();
     event.stopImmediatePropagation();
-    if (event.type !== 'keydown' || event.key !== 'Escape') return;
+    if (event.type !== 'keydown') return;
+    if ((event.ctrlKey || event.metaKey) && ['=', '+', '-', '0'].includes(event.key)) {
+      // Stops the browser zooming the whole page instead.
+      event.preventDefault();
+      changeTextSize(event.key === '0' ? 0 : event.key === '-' ? -1 : 1);
+      return;
+    }
+    if (event.key !== 'Escape') return;
     if (picker.hidden) close();
     else dismissPicker();
   };
+
+  function changeTextSize(step) {
+    const index = TEXT_SIZES.indexOf(textSize);
+    textSize = step === 0 ? 1 : TEXT_SIZES[Math.min(Math.max(index + step, 0), TEXT_SIZES.length - 1)];
+    host.style.setProperty('--text-size', textSize);
+    chrome.storage.sync.set({ textSize }).catch(() => {});
+    if (!panel.hidden) setStatus(`Text size ${Math.round(textSize * 100)}%`);
+  }
   const blockMenu = (event) => event.stopPropagation();
   const keyEvents = ['keydown', 'keypress', 'keyup'];
   keyEvents.forEach((type) => window.addEventListener(type, blockKey, true));

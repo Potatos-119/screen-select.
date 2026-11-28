@@ -109,6 +109,25 @@ document.getElementById('save-glossary').addEventListener('click', async () => {
   glossaryStatus.textContent = 'Saved.';
 });
 
+const textSize = document.getElementById('text-size');
+chrome.storage.sync.get({ textSize: 1 }).then((saved) => {
+  textSize.value = String(saved.textSize);
+});
+textSize.addEventListener('change', () => chrome.storage.sync.set({ textSize: Number(textSize.value) }));
+
+const rememberConversation = document.getElementById('remember-conversation');
+chrome.storage.sync.get({ rememberConversation: true }).then((saved) => {
+  rememberConversation.checked = saved.rememberConversation;
+});
+rememberConversation.addEventListener('change', async () => {
+  await chrome.storage.sync.set({ rememberConversation: rememberConversation.checked });
+  if (!rememberConversation.checked) await chrome.storage.local.remove('memory');
+});
+document.getElementById('forget-conversation').addEventListener('click', async () => {
+  await chrome.storage.local.remove('memory');
+  document.getElementById('forget-status').textContent = 'Forgotten. The next selection starts fresh.';
+});
+
 const keepHistory = document.getElementById('keep-history');
 const historySearch = document.getElementById('history-search');
 const historyList = document.getElementById('history-list');

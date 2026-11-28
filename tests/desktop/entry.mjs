@@ -155,6 +155,23 @@ app.whenReady().then(async () => {
       assert.equal(await clipboard.has('image/png'), true);
     });
 
+    await check('Ctrl and + makes the panel text bigger, and Ctrl and 0 puts it back', async () => {
+      const size = () => page.evaluate(() => document.querySelector('#screen-select-host').style.getPropertyValue('--text-size'));
+      const width = () => inPanel((root) => root.querySelector('.panel').getBoundingClientRect().width);
+      const before = await width();
+      await page.keyboard.down('Control');
+      await page.keyboard.press('Equal');
+      await page.keyboard.up('Control');
+      assert.equal(await size(), '1.25');
+      await statusIs('Text size 125%');
+      assert.ok((await width()) > before);
+      assert.equal((await page.evaluate(() => chrome.storage.sync.get('textSize'))).textSize, 1.25);
+      await page.keyboard.down('Control');
+      await page.keyboard.press('Digit0');
+      await page.keyboard.up('Control');
+      assert.equal(await size(), '1');
+    });
+
     await check('Translate works without a key', async () => {
       await click('translate');
       await statusIs('Translated with Google');
