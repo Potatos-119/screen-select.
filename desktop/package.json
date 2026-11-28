@@ -1,7 +1,7 @@
 {
   "name": "screen-select-desktop",
   "productName": "Screen Select",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Select text from anything on screen, then copy, translate, search or ask AI.",
   "author": "Screen Select",
   "private": true,

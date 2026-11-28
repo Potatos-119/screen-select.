@@ -501,6 +501,20 @@ globalThis.__screenSelectStart = async (dataUrl) => {
   const blockMenu = (event) => event.stopPropagation();
   const keyEvents = ['keydown', 'keypress', 'keyup'];
   keyEvents.forEach((type) => window.addEventListener(type, blockKey, true));
+
+  // Ctrl and the mouse wheel change the text size too. A touchpad sends many small steps, so they add up first.
+  const WHEEL_STEP = 100;
+  let wheelTotal = 0;
+  const zoomWheel = (event) => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    wheelTotal += event.deltaY;
+    if (Math.abs(wheelTotal) < WHEEL_STEP && Math.abs(event.deltaY) < WHEEL_STEP) return;
+    changeTextSize(wheelTotal < 0 ? 1 : -1);
+    wheelTotal = 0;
+  };
+  window.addEventListener('wheel', zoomWheel, { capture: true, passive: false });
   window.addEventListener('contextmenu', blockMenu, true);
 
   async function loadFonts() {
@@ -524,6 +538,7 @@ globalThis.__screenSelectStart = async (dataUrl) => {
 
   function close() {
     keyEvents.forEach((type) => window.removeEventListener(type, blockKey, true));
+    window.removeEventListener('wheel', zoomWheel, { capture: true });
     window.removeEventListener('contextmenu', blockMenu, true);
     pausedVideos.forEach((video) => video.play().catch(() => {}));
     speechSynthesis.cancel();

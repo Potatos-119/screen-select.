@@ -170,6 +170,15 @@ app.whenReady().then(async () => {
       await page.keyboard.press('Digit0');
       await page.keyboard.up('Control');
       assert.equal(await size(), '1');
+
+      await page.keyboard.down('Control');
+      await page.mouse.wheel({ deltaY: -120 });
+      await page.keyboard.up('Control');
+      await page.waitForFunction(() => document.querySelector('#screen-select-host').style.getPropertyValue('--text-size') === '1.25');
+      await page.keyboard.down('Control');
+      await page.mouse.wheel({ deltaY: 120 });
+      await page.keyboard.up('Control');
+      await page.waitForFunction(() => document.querySelector('#screen-select-host').style.getPropertyValue('--text-size') === '1');
     });
 
     await check('Translate works without a key', async () => {
