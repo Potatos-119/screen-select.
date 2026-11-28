@@ -103,7 +103,13 @@ To use other keys, open **Settings**, click the **Shortcut** box and press the k
 
 It checks the Releases page when it starts and every six hours. When a new version is out, you get a notification and the menu bar menu shows **Download it**. A Mac app has to be signed by Apple to replace itself, so you download the new `.dmg` and drag it into Applications again.
 
-The first time it opens, Vision can take about 40 seconds to load in the background. Tesseract reads for you until it's ready. If you rebuild the app, your Mac may ask for Screen Recording again.
+The first time it opens, Vision can take about 40 seconds to load in the background. Tesseract reads for you until it's ready.
+
+It has no window. If you press `Option+Shift+D` and the **Allow Screen Select to see your screen** window keeps coming back even though Screen Select is turned on in Screen Recording, your Mac is still holding the permission for an older copy. Because the app isn't signed, this happens after every new version. Quit Screen Select, run this in Terminal, then open it again and allow Screen Recording when it asks:
+
+```bash
+tccutil reset ScreenCapture com.screenselect.desktop
+```
 
 Keys are encrypted in your Mac's Keychain, and your settings and history stay on this computer. The box works on the screen your mouse is on.
 
