@@ -130,6 +130,8 @@ To use other keys, open **Settings**, click the **Shortcut** box and press the k
 
 To have it start with your computer, turn on **Open when Windows starts** in Settings. This works with the portable `.exe` too, as long as you keep it in the same place.
 
+The installed app keeps itself up to date. It downloads a new version in the background and installs it when you quit, or choose **Restart to update** in the tray. The portable `.exe` can't update itself, so its tray menu says when a new version is out.
+
 Keys are encrypted with your Windows account, and your settings and history stay on this computer. The box works on the screen your mouse is on.
 
 To build it yourself, you'll need Node:

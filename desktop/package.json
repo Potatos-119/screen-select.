@@ -1,7 +1,7 @@
 {
   "name": "screen-select-desktop",
   "productName": "Screen Select",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Select text from anything on screen, then copy, translate, search or ask AI.",
   "author": "Screen Select",
   "private": true,
@@ -11,7 +11,7 @@
     "prepare-app": "node prepare.mjs",
     "start": "npm run prepare-app && electron .",
     "dist": "npm run prepare-app && electron-builder --mac dir",
-    "dist:win": "npm run prepare-app && electron-builder --win",
+    "dist:win": "npm run prepare-app && electron-builder --win --publish never",
     "test": "npm run prepare-app && electron ../tests/desktop/entry.mjs"
   },
   "devDependencies": {
@@ -71,6 +71,16 @@
         "from": "bin",
         "to": "bin"
       }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Potatos-119",
+        "repo": "screen-select."
+      }
     ]
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   }
 }

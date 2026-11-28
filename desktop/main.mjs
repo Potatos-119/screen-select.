@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { createChrome } from './chrome-shim.mjs';
 import { DEFAULT_SHORTCUT, shortcutLabel } from './shortcut.mjs';
 import { createStore } from './store.mjs';
+import { RELEASES_URL, startUpdates } from './updates.mjs';
 import { createVision } from './vision.mjs';
 import { SHARED_AI_URL } from './extension/lib/brief.js';
 import { fixMisreads, removeLineArt } from './extension/lib/ocr-fixes.js';
@@ -66,6 +67,8 @@ let tray = null;
 let storage = null;
 let shortcut = DEFAULT_SHORTCUT;
 let shortcutWorks = false;
+let updates = null;
+let update = null;
 let bridge = null;
 let vision = null;
 let starting = false;
@@ -275,12 +278,34 @@ async function toggleSelection() {
   }
 }
 
-// The menu shows the shortcut, so it is built again when the shortcut changes.
+function updateItems() {
+  if (update?.ready) {
+    return [{ label: `Restart to update to ${update.version}`, click: () => updates.installNow() }, { type: 'separator' }];
+  }
+  if (update?.portable) {
+    return [{ label: `Version ${update.version} is out: download it`, click: () => shell.openExternal(RELEASES_URL) }, { type: 'separator' }];
+  }
+  return [];
+}
+
+function announceUpdate(found) {
+  update = found;
+  updateTray();
+  tray.displayBalloon({
+    title: `Screen Select ${found.version}`,
+    content: found.ready
+      ? 'The new version is ready. It installs when you quit, or choose Restart to update in the tray.'
+      : 'A new version is out. Choose Download it in the tray.',
+  });
+}
+
+// The menu shows the shortcut and any update, so it is built again when either changes.
 function updateTray() {
   const label = shortcutLabel(shortcut, IS_MAC);
   tray.setToolTip(`Screen Select (${label})`);
   tray.setContextMenu(
     Menu.buildFromTemplate([
+      ...updateItems(),
       { label: `Select on screen (${label})`, click: toggleSelection },
       { label: 'History', click: () => openSettings('#history') },
       { label: 'Settings', click: () => openSettings('') },
@@ -425,6 +450,7 @@ async function start() {
   ({ shortcut } = await storage.sync.get({ shortcut: DEFAULT_SHORTCUT }));
   shortcutWorks = tryShortcut(shortcut);
   createTray();
+  updates = startUpdates(announceUpdate);
   if (!shortcutWorks) {
     dialog.showErrorBox(
       'Screen Select',
